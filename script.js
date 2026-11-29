@@ -1,1 +1,227 @@
-const KEY="smartExpenseTracker.v1", form=document.querySelector("#form"), list=document.querySelector("#list"), chart=document.querySelector("#chart"), dateInput=document.querySelector("#date");dateInput.value=new Date().toISOString().slice(0,10);let tx=[];try{tx=JSON.parse(localStorage.getItem(KEY))||[]}catch{};const save=()=>localStorage.setItem(KEY,JSON.stringify(tx));const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);const sumType=t=>tx.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);const icons={Food:"🍲",Travel:"🚌",Shopping:"🛍️",Education:"📚",Bills:"🧾",Entertainment:"🎬",Salary:"💼",Other:"📌"};function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}function draw(){let inc=sumType("income"),exp=sumType("expense");document.querySelector("#income").textContent=money(inc);document.querySelector("#expenses").textContent=money(exp);document.querySelector("#balance").textContent=money(inc-exp);if(!tx.length){list.innerHTML='<div class="emptylist">No transactions yet. Add one above.</div>';}else{list.innerHTML=[...tx].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<div class="item"><div class="itemleft"><div class="emoji">${icons[t.category]||"📌"}</div><div><div class="itemname">${safe(t.title)}</div><div class="meta">${safe(t.category)} · ${t.date}</div></div></div><div class="right"><span class="amt ${t.type==="income"?"in":"out"}">${t.type==="income"?"+":"−"}${money(t.amount)}</span><button class="del" data-id="${t.id}" aria-label="Delete">×</button></div></div>`).join("");}let g={};tx.filter(t=>t.type==="expense").forEach(t=>g[t.category]=(g[t.category]||0)+t.amount);let rows=Object.entries(g).sort((a,b)=>b[1]-a[1]);if(!rows.length){chart.innerHTML='<p class="empty">Add expenses to see a breakdown.</p>';}else{let max=rows[0][1];chart.innerHTML=rows.map(([name,val])=>`<div class="chartrow"><span>${safe(name)}</span><div class="barbg"><div class="bar" style="width:${val/max*100}%"></div></div></div><span class="chartval">${money(val)}</span></div>`).join("");}}form.addEventListener("submit",e=>{e.preventDefault();let title=document.querySelector("#title").value.trim(),amount=Number(document.querySelector("#amount").value);if(!title||!Number.isFinite(amount)||amount<=0){alert("Enter a description and a positive amount.");return;}tx.push({id:Date.now().toString()+Math.random(),title,amount,type:document.querySelector("#type").value,category:document.querySelector("#category").value,date:dateInput.value});save();draw();form.reset();dateInput.value=new Date().toISOString().slice(0,10);});list.addEventListener("click",e=>{let b=e.target.closest("[data-id]");if(!b)return;tx=tx.filter(t=>t.id!==b.dataset.id);save();draw();});document.querySelector("#clear").addEventListener("click",()=>{if(tx.length&&confirm("Delete all saved transactions?")){tx=[];save();draw();}});draw();
+
+const KEY = "smartExpenseTracker.v1";
+
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+const chart = document.querySelector("#chart");
+const dateInput = document.querySelector("#date");
+
+const monthlyToggle = document.querySelector("#monthlyToggle");
+const monthlyPanel = document.querySelector("#monthlyPanel");
+const closeMonthly = document.querySelector("#closeMonthly");
+const monthSelect = document.querySelector("#monthSelect");
+const monthList = document.querySelector("#monthList");
+const monthChart = document.querySelector("#monthChart");
+
+const today = new Date();
+const localDate = [
+  today.getFullYear(),
+  String(today.getMonth() + 1).padStart(2, "0"),
+  String(today.getDate()).padStart(2, "0")
+].join("-");
+
+dateInput.value = localDate;
+monthSelect.value = localDate.slice(0, 7);
+
+let tx = [];
+
+try {
+  tx = JSON.parse(localStorage.getItem(KEY)) || [];
+  if (!Array.isArray(tx)) tx = [];
+} catch {
+  tx = [];
+}
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(tx));
+
+const money = n =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2
+  }).format(n);
+
+const sumType = (items, type) =>
+  items.filter(x => x.type === type)
+    .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+const icons = {
+  Food: "🍲",
+  Travel: "🚌",
+  Shopping: "🛍️",
+  Education: "📚",
+  Bills: "🧾",
+  Entertainment: "🎬",
+  Salary: "💼",
+  Other: "📌"
+};
+
+function safe(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function transactionHTML(items) {
+  if (!items.length) {
+    return '<div class="emptylist">No transactions for this period.</div>';
+  }
+
+  return [...items]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(t => `
+      <div class="item">
+        <div class="itemleft">
+          <div class="emoji">${icons[t.category] || "📌"}</div>
+          <div>
+            <div class="itemname">${safe(t.title)}</div>
+            <div class="meta">${safe(t.category)} · ${safe(t.date)}</div>
+          </div>
+        </div>
+        <div class="right">
+          <span class="amt ${t.type === "income" ? "in" : "out"}">
+            ${t.type === "income" ? "+" : "−"}${money(Number(t.amount))}
+          </span>
+          <button class="del" data-id="${safe(t.id)}" aria-label="Delete transaction">×</button>
+        </div>
+      </div>
+    `).join("");
+}
+
+function categoryHTML(items, target) {
+  const totals = {};
+
+  items.filter(t => t.type === "expense")
+    .forEach(t => {
+      totals[t.category] = (totals[t.category] || 0) + Number(t.amount);
+    });
+
+  const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+
+  if (!rows.length) {
+    target.innerHTML = '<p class="empty">No expenses to show.</p>';
+    return;
+  }
+
+  const max = rows[0][1] || 1;
+
+  target.innerHTML = rows.map(([name, val]) => `
+    <div class="chartrow">
+      <span>${safe(name)}</span>
+      <div class="barbg">
+        <div class="bar" style="width:${val / max * 100}%"></div>
+      </div>
+      <span class="chartval">${money(val)}</span>
+    </div>
+  `).join("");
+}
+
+function drawDashboard() {
+  const inc = sumType(tx, "income");
+  const exp = sumType(tx, "expense");
+
+  document.querySelector("#income").textContent = money(inc);
+  document.querySelector("#expenses").textContent = money(exp);
+  document.querySelector("#balance").textContent = money(inc - exp);
+
+  list.innerHTML = transactionHTML(tx);
+  categoryHTML(tx, chart);
+}
+
+function drawMonthly() {
+  const selectedMonth = monthSelect.value;
+
+  const monthlyTx = selectedMonth
+    ? tx.filter(t => t.date && t.date.startsWith(selectedMonth))
+    : [];
+
+  const inc = sumType(monthlyTx, "income");
+  const exp = sumType(monthlyTx, "expense");
+
+  document.querySelector("#monthIncome").textContent = money(inc);
+  document.querySelector("#monthExpenses").textContent = money(exp);
+  document.querySelector("#monthSavings").textContent = money(inc - exp);
+
+  monthList.innerHTML = transactionHTML(monthlyTx);
+  categoryHTML(monthlyTx, monthChart);
+}
+
+function draw() {
+  drawDashboard();
+  drawMonthly();
+}
+
+// Add transaction
+form.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const title = document.querySelector("#title").value.trim();
+  const amount = Number(document.querySelector("#amount").value);
+
+  if (!title || !Number.isFinite(amount) || amount <= 0) {
+    alert("Enter a description and a positive amount.");
+    return;
+  }
+
+  tx.push({
+    id: Date.now().toString() + Math.random(),
+    title,
+    amount,
+    type: document.querySelector("#type").value,
+    category: document.querySelector("#category").value,
+    date: dateInput.value
+  });
+
+  save();
+  draw();
+
+  form.reset();
+  dateInput.value = localDate;
+});
+
+// Delete transaction (from either transaction list)
+function deleteTransaction(e) {
+  const button = e.target.closest("[data-id]");
+  if (!button) return;
+
+  tx = tx.filter(t => String(t.id) !== button.dataset.id);
+  save();
+  draw();
+}
+
+list.addEventListener("click", deleteTransaction);
+monthList.addEventListener("click", deleteTransaction);
+
+// Clear all transactions
+document.querySelector("#clear").addEventListener("click", () => {
+  if (tx.length && confirm("Delete all saved transactions?")) {
+    tx = [];
+    save();
+    draw();
+  }
+});
+
+// Monthly overview open/close
+monthlyToggle.addEventListener("click", () => {
+  monthlyPanel.hidden = !monthlyPanel.hidden;
+
+  if (!monthlyPanel.hidden) {
+    drawMonthly();
+    monthlyPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
+
+closeMonthly.addEventListener("click", () => {
+  monthlyPanel.hidden = true;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// Recalculate when selected month changes
+monthSelect.addEventListener("change", drawMonthly);
+
+// Initial render
+draw();
