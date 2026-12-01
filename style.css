@@ -146,3 +146,28 @@ footer{text-align:center;color:#9ba5b5;font-size:12px;padding:23px}
     grid-template-columns: 1fr;
   }
 }
+/* Transaction Search and Filters */
+
+.transaction-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.transaction-filters input,
+.transaction-filters select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d6dce8;
+  border-radius: 10px;
+  background: white;
+  color: #1b2740;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .transaction-filters {
+    grid-template-columns: 1fr;
+  }
+}
