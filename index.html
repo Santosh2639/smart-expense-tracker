@@ -68,6 +68,36 @@
   </section>
 
   <main>
+    <section class="panel budget-panel">
+  <h2>Monthly Budget</h2>
+  <p class="muted">Track your monthly spending limit</p>
+
+  <label for="budgetAmount">Set monthly budget (₹)</label>
+
+  <div class="twocol">
+    <input
+      id="budgetAmount"
+      type="number"
+      min="1"
+      placeholder="Enter budget amount"
+    >
+    <button id="saveBudget" type="button">Save Budget</button>
+  </div>
+
+  <div class="budget-info">
+    <p>Budget: <strong id="budgetTotal">₹0</strong></p>
+    <p>Spent: <strong id="budgetSpent">₹0</strong></p>
+    <p>Remaining: <strong id="budgetRemaining">₹0</strong></p>
+  </div>
+
+  <div class="progress-track">
+    <div id="budgetProgress" class="progress-fill"></div>
+  </div>
+
+  <p id="budgetMessage" class="muted">
+    Set a budget to start tracking.
+  </p>
+</section>
     <section class="panel">
       <h2>Add transaction</h2>
       <p class="muted">Record income or spending</p>
