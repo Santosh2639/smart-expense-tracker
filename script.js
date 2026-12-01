@@ -316,3 +316,57 @@ if (document.getElementById("monthSelector")) {
 }
 
 updateBudgetUI();
+// ===== Transaction Search & Filters =====
+
+const searchInput = document.getElementById("transactionSearch");
+const typeFilter = document.getElementById("transactionTypeFilter");
+const categoryFilter = document.getElementById("transactionCategoryFilter");
+
+function updateCategoryFilter() {
+  if (!categoryFilter) return;
+
+  const transactions =
+    JSON.parse(localStorage.getItem("smartExpenseTracker.v1")) || [];
+
+  const categories = [
+    ...new Set(transactions.map(t => t.category).filter(Boolean))
+  ];
+
+  categoryFilter.innerHTML = '<option value="all">All categories</option>';
+
+  categories.forEach(category => {
+    const option = document.createElement("option");
+    option.value = category;
+    option.textContent = category;
+    categoryFilter.appendChild(option);
+  });
+}
+
+function filterTransactions() {
+  const searchText = searchInput.value.toLowerCase();
+  const selectedType = typeFilter.value;
+  const selectedCategory = categoryFilter.value;
+
+  const transactionItems = document.querySelectorAll("#list .transaction");
+
+  transactionItems.forEach(item => {
+    const text = item.textContent.toLowerCase();
+
+    const matchesSearch = text.includes(searchText);
+    const matchesType =
+      selectedType === "all" || text.includes(selectedType);
+    const matchesCategory =
+      selectedCategory === "all" || text.includes(selectedCategory.toLowerCase());
+
+    item.style.display =
+      matchesSearch && matchesType && matchesCategory ? "" : "none";
+  });
+}
+
+if (searchInput && typeFilter && categoryFilter) {
+  searchInput.addEventListener("input", filterTransactions);
+  typeFilter.addEventListener("change", filterTransactions);
+  categoryFilter.addEventListener("change", filterTransactions);
+
+  updateCategoryFilter();
+}
