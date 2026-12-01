@@ -316,7 +316,63 @@ if (document.getElementById("monthSelector")) {
 }
 
 updateBudgetUI();
-// ===== Transaction Search & Filters =====
+// ===== Transaction Search & Filters (Fixed) =====
+
+const searchInput = document.getElementById("transactionSearch");
+const typeFilter = document.getElementById("transactionTypeFilter");
+const categoryFilter = document.getElementById("transactionCategoryFilter");
+
+function populateFilterCategories() {
+  const selectedCategory = categoryFilter.value;
+
+  const categories = [...new Set(tx.map(t => t.category).filter(Boolean))];
+
+  categoryFilter.innerHTML = '<option value="all">All categories</option>';
+
+  categories.forEach(category => {
+    const option = document.createElement("option");
+    option.value = category;
+    option.textContent = category;
+    categoryFilter.appendChild(option);
+  });
+
+  if (categories.includes(selectedCategory)) {
+    categoryFilter.value = selectedCategory;
+  }
+}
+
+function applyTransactionFilters() {
+  const searchText = searchInput.value.toLowerCase().trim();
+  const selectedType = typeFilter.value;
+  const selectedCategory = categoryFilter.value;
+
+  const filteredTransactions = tx.filter(t => {
+    const matchesSearch =
+      (t.title || "").toLowerCase().includes(searchText) ||
+      (t.category || "").toLowerCase().includes(searchText) ||
+      (t.date || "").includes(searchText);
+
+    const matchesType =
+      selectedType === "all" || t.type === selectedType;
+
+    const matchesCategory =
+      selectedCategory === "all" || t.category === selectedCategory;
+
+    return matchesSearch && matchesType && matchesCategory;
+  });
+
+  list.innerHTML = transactionHTML(filteredTransactions);
+}
+
+if (searchInput && typeFilter && categoryFilter) {
+  populateFilterCategories();
+
+  searchInput.addEventListener("input", applyTransactionFilters);
+  typeFilter.addEventListener("change", applyTransactionFilters);
+  categoryFilter.addEventListener("change", applyTransactionFilters);
+
+  applyTransactionFilters();
+}
 
 const searchInput = document.getElementById("transactionSearch");
 const typeFilter = document.getElementById("transactionTypeFilter");
