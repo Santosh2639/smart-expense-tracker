@@ -225,3 +225,94 @@ monthSelect.addEventListener("change", drawMonthly);
 
 // Initial render
 draw();
+// ===== Monthly Budget Tracker =====
+
+const budgetInput = document.getElementById("budgetAmount");
+const saveBudgetBtn = document.getElementById("saveBudget");
+const budgetTotalEl = document.getElementById("budgetTotal");
+const budgetSpentEl = document.getElementById("budgetSpent");
+const budgetRemainingEl = document.getElementById("budgetRemaining");
+const budgetProgressEl = document.getElementById("budgetProgress");
+const budgetMessageEl = document.getElementById("budgetMessage");
+
+function getSelectedBudgetMonth() {
+  const monthSelector = document.getElementById("monthSelector");
+
+  if (monthSelector && monthSelector.value) {
+    return monthSelector.value;
+  }
+
+  return new Date().toISOString().slice(0, 7);
+}
+
+function getMonthlyBudgetKey() {
+  return "monthlyBudget_" + getSelectedBudgetMonth();
+}
+
+function getMonthlyExpenses() {
+  const transactions =
+    JSON.parse(localStorage.getItem("smartExpenseTracker.v1")) || [];
+
+  const selectedMonth = getSelectedBudgetMonth();
+
+  return transactions
+    .filter(transaction => {
+      const date = transaction.date || transaction.transactionDate || "";
+      const type = (transaction.type || "").toLowerCase();
+
+      return date.startsWith(selectedMonth) &&
+        (type === "expense" || type === "expenses");
+    })
+    .reduce((total, transaction) => {
+      return total + Number(transaction.amount || 0);
+    }, 0);
+}
+
+function updateBudgetUI() {
+  if (!budgetInput) return;
+
+  const budget = Number(localStorage.getItem(getMonthlyBudgetKey())) || 0;
+  const spent = getMonthlyExpenses();
+  const remaining = budget - spent;
+
+  budgetTotalEl.textContent = "₹" + budget.toLocaleString("en-IN");
+  budgetSpentEl.textContent = "₹" + spent.toLocaleString("en-IN");
+  budgetRemainingEl.textContent = "₹" + remaining.toLocaleString("en-IN");
+
+  const percentage = budget > 0 ? (spent / budget) * 100 : 0;
+
+  budgetProgressEl.style.width = Math.min(percentage, 100) + "%";
+
+  if (budget === 0) {
+    budgetMessageEl.textContent = "Set a budget to start tracking.";
+  } else if (remaining < 0) {
+    budgetMessageEl.textContent =
+      "Budget exceeded by ₹" + Math.abs(remaining).toLocaleString("en-IN") + "!";
+  } else if (percentage >= 80) {
+    budgetMessageEl.textContent = "Warning! You have used most of your budget.";
+  } else {
+    budgetMessageEl.textContent = "You're within your monthly budget. Keep it up!";
+  }
+
+  budgetInput.value = budget || "";
+}
+
+if (saveBudgetBtn) {
+  saveBudgetBtn.addEventListener("click", function () {
+    const budget = Number(budgetInput.value);
+
+    if (!budget || budget <= 0) {
+      budgetMessageEl.textContent = "Please enter a valid budget amount.";
+      return;
+    }
+
+    localStorage.setItem(getMonthlyBudgetKey(), budget);
+    updateBudgetUI();
+  });
+}
+
+if (document.getElementById("monthSelector")) {
+  document.getElementById("monthSelector").addEventListener("change", updateBudgetUI);
+}
+
+updateBudgetUI();
