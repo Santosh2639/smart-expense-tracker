@@ -27,43 +27,16 @@ let tx = [];
 
 try {
   tx = JSON.parse(localStorage.getItem(KEY)) || [];
-  if (!Array.isArray(tx)) tx = [];
-} catch {
+
+  if (!Array.isArray(tx)) {
+    tx = [];
+  }
+} catch (error) {
   tx = [];
 }
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(tx));
-
-const money = n =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2
-  }).format(n);
-
-const sumType = (items, type) =>
-  items.filter(x => x.type === type)
-    .reduce((s, x) => s + Number(x.amount || 0), 0);
-
-const icons = {
-  Food: "🍲",
-  Travel: "🚌",
-  Shopping: "🛍️",
-  Education: "📚",
-  Bills: "🧾",
-  Entertainment: "🎬",
-  Salary: "💼",
-  Other: "📌"
-};
-
-function safe(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(tx));
 }
 
 function transactionHTML(items) {
@@ -150,22 +123,14 @@ function drawMonthly() {
   categoryHTML(monthlyTx, monthChart);
 }
 
-function draw() {
-  drawDashboard();
-  drawMonthly();
-}
-
 // Add transaction
-form.addEventListener("submit", e => {
+form.addEventListener("submit", function(e) {
   e.preventDefault();
 
   const title = document.querySelector("#title").value.trim();
   const amount = Number(document.querySelector("#amount").value);
 
-  if (!title || !Number.isFinite(amount) || amount <= 0) {
-    alert("Enter a description and a positive amount.");
-    return;
-  }
+  if (!title || !amount || amount <= 0) return;
 
   tx.push({
     id: Date.now().toString() + Math.random(),
@@ -239,7 +204,7 @@ function getSelectedBudgetMonth() {
   const monthSelector = document.getElementById("monthSelector");
 
   if (monthSelector && monthSelector.value) {
-    return monthSelector.value;
+    return mon thSelector.value;
   }
 
   return new Date().toISOString().slice(0, 7);
@@ -308,6 +273,7 @@ if (saveBudgetBtn) {
 
     localStorage.setItem(getMonthlyBudgetKey(), budget);
     updateBudgetUI();
+    
   });
 }
 
@@ -426,3 +392,5 @@ if (searchInput && typeFilter && categoryFilter) {
 
   updateCategoryFilter();
 }
+// Initial dashboard display
+draw();
